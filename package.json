@@ -8,6 +8,7 @@
   "scripts": {
     "dev:web": "vite",
     "build:web": "vite build",
+    "test:node": "node --test tests/node/*.node-test.mjs",
     "test:wb": "node e2e/workbench-unit.cjs",
     "start": "vite build && electron .",
     "pack:linux": "vite build && electron-builder --linux AppImage tar.gz",
