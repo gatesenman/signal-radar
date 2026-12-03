@@ -39,16 +39,19 @@ function periodKey(day, g) { const d = new Date(day + 'T00:00:00'); if (g === 'y
   const t = new Date(d); t.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return 'W' + t.toLocaleDateString('sv-SE'); }
 function prevPeriod(key, g) { if (g === 'year') return String(+key - 1); if (g === 'month') { const [y, m] = key.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; }
   const d = new Date((g === 'week' ? key.slice(1) : key) + 'T00:00:00'); d.setDate(d.getDate() - (g === 'week' ? 7 : 1)); const s = d.toLocaleDateString('sv-SE'); return g === 'week' ? 'W' + s : s; }
+/* Markdown 表格单元格/链接转义：标题里的 | 会撕裂表格，URL 里的 ) 会截断链接 */
+const mdCell = v => String(v ?? '').replace(/\|/g, '\\|').replace(/\s*\n+\s*/g, ' ');
+const mdLink = (t, u) => `[${String(t ?? '').replace(/[\[\]]/g, '\\$&')}](${String(u ?? '').replace(/\s/g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')})`;
 function report(key, g, agg, prevAgg, snaps) {
   const N = { year: '年报', month: '月报', week: '周报', day: '日报' }[g], pct = (a, b) => b ? ((a / b - 1) * 100).toFixed(0) + '%' : '—';
   const last = snaps[snaps.length - 1];
   const L = [`# 商机雷达 ${N}：${key}`, '', `> 快照 ${agg.days} 天${snaps.some(s => s.backfill) ? '（含回填快照：按信号发布时间重算，标记为「回填」）' : ''} · 生成于 ${new Date().toLocaleString('zh-CN')}`, '',
     '## 关键指标', '', '| 指标 | 本期 | 上期 | 环比 |', '|---|---|---|---|',
     `| 新增机会 | ${agg.newOpps} | ${prevAgg?.newOpps ?? '—'} | ${prevAgg ? pct(agg.newOpps, prevAgg.newOpps) : '—'} |`, `| 出现过的机会 | ${agg.distinct} | ${prevAgg?.distinct ?? '—'} | ${prevAgg ? pct(agg.distinct, prevAgg.distinct) : '—'} |`, `| Top10 平均分 | ${agg.avgTop10} | ${prevAgg?.avgTop10 ?? '—'} | ${prevAgg ? pct(agg.avgTop10, prevAgg.avgTop10) : '—'} |`, `| 信号库规模 | ${agg.signals} | ${prevAgg?.signals ?? '—'} | ${prevAgg ? pct(agg.signals, prevAgg.signals) : '—'} |`, '',
-    '## Top 机会', '', '| # | 机会 | 行业 | 最高分 | 在榜天数 | 首次出现 | 维度 |', '|---|---|---|---|---|---|---|', ...agg.top.slice(0, 15).map((o, i) => `| ${i + 1} | ${o.title} | ${o.industryName || ''} | ${o.total} | ${o.days} | ${o.first} | ${(o.dims || []).join(', ')} |`), '',
+    '## Top 机会', '', '| # | 机会 | 行业 | 最高分 | 在榜天数 | 首次出现 | 维度 |', '|---|---|---|---|---|---|---|', ...agg.top.slice(0, 15).map((o, i) => `| ${i + 1} | ${mdCell(o.title)} | ${mdCell(o.industryName)} | ${o.total} | ${o.days} | ${o.first} | ${mdCell((o.dims || []).join(', '))} |`), '',
     '## 维度分布（日均命中数）', '', ...Object.entries(agg.dims).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}：${v}`), ''];
   if (last) { L.push(`## 期末变化（${last.day}）`, '', `新增 ${last.stats.new} · 上升 ${last.stats.up} · 下降 ${last.stats.down} · 跌出榜单 ${last.stats.gone}`, '');
-    for (const o of last.opps.filter(o => last.diff.new.includes(o.id)).slice(0, 10)) L.push(`- 新：**${o.title}**（${o.total}）${o.evidence[0] ? ` — [${o.evidence[0].t.slice(0, 60)}](${o.evidence[0].u})` : ''}`); }
+    for (const o of last.opps.filter(o => last.diff.new.includes(o.id)).slice(0, 10)) L.push(`- 新：**${o.title}**（${o.total}）${o.evidence[0] ? ` — ${mdLink(o.evidence[0].t.slice(0, 60), o.evidence[0].u)}` : ''}`); }
   return L.join('\n');
 }
 module.exports = { build, align, aggregate, periodKey, prevPeriod, report };
