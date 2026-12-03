@@ -81,7 +81,8 @@ const L = [
 const INDUSTRIES = L.map(([code, en, cn, gb, ek, ck]) => ({ code, sector: code.slice(0, 2), sectorEn: SECTORS[code.slice(0, 2)][0], sectorCn: SECTORS[code.slice(0, 2)][1], en, cn, gb, gbName: GB[gb], kwEn: ek.split(','), kwCn: ck.split(',') }));
 // 关键词打标（返回 [code, score]），向量打标在 engine 中叠加
 function tagByKeywords(text) {
-  const t = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5+.()-]+/g, ' ') + ' ';
+  // 词内保留 . ( ) -（node.js、wi-fi），但词首词尾的标点要去掉：句末的 "oil."、括号里的 "(oil)" 才能命中 ' oil '
+  const t = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5+.()-]+/g, ' ').split(' ').map(w => w.replace(/^[.()-]+|[.()-]+$/g, '')).filter(Boolean).join(' ') + ' ';
   let best = null, bs = 0;
   for (const ind of INDUSTRIES) { let s = 0;
     for (const k of ind.kwEn) if (t.includes(' ' + k + ' ') || (k.length > 6 && t.includes(k))) s += k.includes(' ') ? 2 : 1;
