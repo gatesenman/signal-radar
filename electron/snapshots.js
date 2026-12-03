@@ -29,6 +29,7 @@ function build({ day, opps, dims, kpis, prev, backfill = false }) {
 // 聚合某时段（年/月/周/日）的快照：Top 机会（时段内最高分）、维度分布、新增数，以及与上一期的环比
 function aggregate(snaps) {
   const best = new Map(), dimC = {}; let nNew = 0, sig = 0;
+  snaps = [...snaps].sort((a, b) => String(a.day).localeCompare(String(b.day))); // 输入顺序不保证：先按日期升序，first / 期末才正确
   for (const s of snaps) { nNew += s.stats.new; sig = Math.max(sig, s.kpis?.signals || 0);
     for (const o of s.opps) { const b = best.get(o.id); if (!b || o.total > b.total) best.set(o.id, { ...o, day: s.day, days: (b?.days || 0) + 1, first: b?.first || s.day }); else b.days++; }
     for (const [d, n] of Object.entries(s.dimCounts || {})) dimC[d] = (dimC[d] || 0) + n / snaps.length; }
