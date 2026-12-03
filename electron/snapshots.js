@@ -5,7 +5,14 @@ const jac = (a, b) => { const A = new Set(a), n = b.filter(x => A.has(x)).length
 function align(opps, prevFull) {
   if (!prevFull?.length) return opps;
   const ids = new Set(prevFull.map(p => p.id));
-  return opps.map(o => { if (ids.has(o.id)) return o; let best = null, bj = 0.3; for (const p of prevFull) { const j = jac(p.members || [], o.members || []); if (j >= bj) { bj = j; best = p; } } return best ? { ...o, id: best.id, aliasOf: o.id } : o; });
+  // 一对一继承：同一个旧 id 只能被一个今日机会占用，否则榜单里会出现重复 id，diff/排名全部错乱
+  const taken = new Set(opps.filter(o => ids.has(o.id)).map(o => o.id));
+  const cand = [];
+  opps.forEach((o, oi) => { if (ids.has(o.id)) return; for (const p of prevFull) { const j = jac(p.members || [], o.members || []); if (j >= 0.3) cand.push({ oi, p, j }); } });
+  cand.sort((a, b) => b.j - a.j);
+  const pick = new Map();
+  for (const c of cand) { if (pick.has(c.oi) || taken.has(c.p.id)) continue; pick.set(c.oi, c.p); taken.add(c.p.id); }
+  return opps.map((o, oi) => pick.has(oi) ? { ...o, id: pick.get(oi).id, aliasOf: o.id } : o);
 }
 function build({ day, opps, dims, kpis, prev, backfill = false }) {
   const live = opps.filter(o => !o.quality?.noise).sort((a, b) => b.total - a.total).slice(0, TOP);
