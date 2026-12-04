@@ -21,9 +21,9 @@ function extractFunding(sig) {
   if (!m) return null;
   let amt, cur = '$', round;
   if (/完成|获得/.test(t) && m[5] && /元|美元|人民币/.test(m[5])) { amt = parseFloat(m[3]) * ({ 亿: 100, 千万: 10, 万: 0.01 }[m[4]] || 1e-6); if (m[5] !== '美元') { amt = amt / 7.1; cur = '$≈'; } round = (t.match(/(天使|种子|Pre-?A|A\+?|B\+?|C\+?|D|E|战略)轮/) || [])[0] || ''; }
-  else { amt = parseFloat(m[4].replace(/,/g, '')); const u = (m[5] || '').toLowerCase(); if (u.startsWith('b')) amt *= 1000; else if (!u && amt > 1e5) amt /= 1e6; cur = m[3] || '$'; round = (t.match(/\b(pre-seed|seed|series [a-h]\+?|growth|angel)\b/i) || [])[1] || ''; }
+  else { amt = parseFloat(m[4].replace(/,/g, '')); const u = (m[5] || '').toLowerCase(); if (u.startsWith('b')) amt *= 1000; else if (!u && amt >= 1000) amt /= 1e6; /* 无单位的大数是美元数（$50,000 → 0.05M） */ cur = m[3] || '$'; round = (t.match(/\b(pre-seed|seed|series [a-h]\+?|growth|angel)\b/i) || [])[1] || ''; }
   if (!amt || amt > 50000) return null;
-  return { company: m[1].replace(/^.*?:\s*/, '').replace(/^.*\bstartups?\s+/i, '').replace(/[,\s]+$/, '').replace(/^,\s*/, '').trim().slice(0, 50), amountM: Math.round(amt * 10) / 10, currency: cur, round, title: t, url: sig.url, ts: sig.ts, source: sig.source };
+  return { company: m[1].replace(/^.*?:\s*/, '').replace(/^.*\bstartups?\s+/i, '').replace(/[,\s]+$/, '').replace(/^,\s*/, '').trim().slice(0, 50), amountM: amt < 1 ? Math.round(amt * 1000) / 1000 : Math.round(amt * 10) / 10, /* 小额种子轮保留精度 */ currency: cur, round, title: t, url: sig.url, ts: sig.ts, source: sig.source };
 }
 
 // 行业打标：来源提示 > 关键词 > 语义（与行业原型向量相似度）
