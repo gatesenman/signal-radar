@@ -504,3 +504,23 @@ ipcMain.handle('health:get', () => { const H = getK('srcHealth', {}), since = Ma
   return Object.keys(SOURCES).map(id => { const r = all('SELECT COUNT(*) n, SUM(ok) k FROM runs WHERE source=? AND ts>?', [id, since])[0] || {}; const h = H[id] || {};
     return { id, runs7d: r.n || 0, okRate: r.n ? (r.k || 0) / r.n : null, fails: h.fails || 0, open: !!h.open, state: h.state || 'closed', probes: h.probes || 0, recovered: h.recovered || 0, nextAt: h.nextAt || 0, lastOk: h.lastOk || 0, lastErr: h.lastErr || '' }; }); });
 ipcMain.handle('login:set', (_e, on) => { try { app.setLoginItemSettings({ openAtLogin: !!on }); return true; } catch (e) { return false; } });
+
+/* gatesenman: version-check + online-update + copyright */
+try {
+  const __gsu = require("./gatesenmanUpdateBridge.cjs");
+  const __electron = require('electron');
+  const __pkg = require("../package.json");
+  __gsu.registerGatesenmanUpdates({
+    app: __electron.app,
+    Menu: __electron.Menu,
+    dialog: __electron.dialog,
+    shell: __electron.shell,
+    ipcMain: __electron.ipcMain,
+    owner: 'gatesenman',
+    repo: "signal-radar",
+    productName: __pkg.productName || __pkg.name || "signal-radar",
+  });
+} catch (e) {
+  console.warn('[gatesenman-update] bridge failed', e);
+}
+
